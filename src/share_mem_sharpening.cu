@@ -148,17 +148,20 @@ launch_image_sharpening(uint8_t* h_pixels, int width, int height, int kernel_siz
         dim3   grid_h((width * 3 + BLOCK_SIZE - 1) / BLOCK_SIZE, height);
         size_t smem_h = (kernel_size + BLOCK_SIZE + 2 * radius * 3) * sizeof(float);
         gaussian_blur_h_shared<<<grid_h, block_h, smem_h>>>(d_orig, d_mid, width, height, d_kernel, kernel_size);
+        cudaDeviceSynchronize();
 
         // 垂直 Pass 配置
         dim3   block_v(BLOCK_SIZE);
         dim3   grid_v((width * 3 + BLOCK_SIZE - 1) / BLOCK_SIZE, (height + BLOCK_SIZE - 1) / BLOCK_SIZE);
         size_t smem_v = (kernel_size + BLOCK_SIZE + 2 * radius) * sizeof(float);
         gaussian_blur_v_shared<<<grid_v, block_v, smem_v>>>(d_mid, d_blur, width, height, d_kernel, kernel_size);
+        cudaDeviceSynchronize();
 
         // 銳化 Pass
         dim3 block_f(16, 16);
         dim3 grid_f((width * 3 + 15) / 16, (height + 15) / 16);
         sharpen_final_pass_shared<<<grid_f, block_f>>>(d_orig, d_blur, d_out, width, height, amount);
+        cudaDeviceSynchronize();
 
         cudaMemcpy(h_pixels, d_out, size_rgb, cudaMemcpyDeviceToHost);
 
