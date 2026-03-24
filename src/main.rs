@@ -36,6 +36,11 @@ fn main() {
     let sigma: f32 = args.sigma;
     let amount: f32 = args.amount;
 
+    if sigma >= 85.33333 || sigma <= 0.0 {
+        println!("Sigma must be in the range (0, 85.33333)");
+        exit(1);
+    }
+
     let image_path = Path::new(&args.input_image_path);
     if !image_path.is_file() {
         println!("{} is not a file", args.input_image_path);
